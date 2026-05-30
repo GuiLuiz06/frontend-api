@@ -1,219 +1,433 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tortaria da Sil — Tortas Artesanais</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500;600&display=swap"
-        rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tortaria da Silvania — Tortas Artesanais</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream:    '#FAF6EF',
+            warm:     '#F2E8D5',
+            espresso: '#2C1A0E',
+            caramel:  '#C8823A',
+            rust:     '#A0522D',
+            dust:     '#D4C5A9',
+            snow:     '#FDFBF8',
+          },
+          fontFamily: {
+            display: ['"Playfair Display"', 'Georgia', 'serif'],
+            body:    ['"DM Sans"', 'sans-serif'],
+          },
+          borderRadius: { xl2: '1rem', xl3: '1.25rem' },
+          boxShadow: {
+            card: '0 4px 24px rgba(44,26,14,.09)',
+            lg:   '0 16px 48px rgba(44,26,14,.16)',
+          },
+          keyframes: {
+            pop:     { '0%,100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.4)' } },
+            slideIn: { from: { opacity: '0', transform: 'translateY(10px)' }, to: { opacity: '1', transform: 'none' } },
+            shimmer: { to: { transform: 'translateX(100%)' } },
+          },
+          animation: {
+            pop:     'pop .25s ease',
+            slideIn: 'slideIn .22s ease',
+            shimmer: 'shimmer 1.4s infinite',
+          },
+        },
+      },
+    }
+  </script>
+
+  <style>
+    /* Thin custom CSS — only things Tailwind can't do inline */
+    body { font-family: 'DM Sans', sans-serif; }
+    h1,h2,h3,.font-display { font-family: 'Playfair Display', Georgia, serif; }
+
+    /* Page switching */
+    .page        { display: none; }
+    .page.active { display: block; }
+
+    /* Skeleton shimmer */
+    .skeleton { position: relative; overflow: hidden; background: #FDFBF8; }
+    .skeleton::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 70%);
+      animation: shimmer 1.4s infinite;
+      transform: translateX(-100%);
+    }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+
+    /* Cart item slide-in */
+    .cart-item { animation: slideIn .22s ease; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* Badge pop */
+    .badge-pop { animation: pop .25s ease; }
+    @keyframes pop { 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.4); } }
+
+    /* Prevent iOS input zoom */
+    input, select, textarea { font-size: max(.93rem, 16px); }
+
+    /* Radio pay option selected state */
+    .pay-opt:has(input:checked) {
+      border-color: #C8823A;
+      background: #F2E8D5;
+    }
+
+    /* Sticky summary adjustments */
+    @media (min-width: 1024px) {
+      .sticky-summary { position: sticky; top: 76px; }
+    }
+
+    /* Toast positioning */
+    #toast {
+      position: fixed; z-index: 9999;
+      bottom: calc(64px + 12px); right: 16px;
+      max-width: calc(100vw - 32px);
+      opacity: 0; transform: translateY(16px);
+      transition: opacity .28s, transform .28s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: none; }
+    @media (min-width: 768px) { #toast { bottom: 24px; } }
+
+    /* Bottom nav only on mobile */
+    #bottom-nav { display: none; }
+    @media (max-width: 767px) {
+      #bottom-nav       { display: flex; }
+      #desktop-nav      { display: none; }
+      #desktop-cart-btn { display: none; }
+    }
+
+    /* Hover transitions */
+    .product-card { transition: transform .22s, box-shadow .22s; }
+    .product-card:hover { transform: translateY(-5px); box-shadow: 0 16px 48px rgba(44,26,14,.16); }
+  </style>
 </head>
+<body class="bg-cream text-espresso min-h-screen overflow-x-hidden">
 
-<body>
+<!-- ═══════════════════════════════════════
+     HEADER
+═══════════════════════════════════════ -->
+<header class="sticky top-0 z-50 bg-snow border-b border-dust h-16">
+  <div class="max-w-6xl mx-auto h-full flex items-center justify-between px-4 sm:px-6 gap-3">
 
-    <!-- HEADER -->
-    <header>
-        <div class="header-inner">
-            <a class="logo" href="#" onclick="showPage('cardapio')">
-                <span class="logo-icon">🥧</span>
-                <div>
-                    <div class="logo-text">Tortaria da lúcia</div>
-                    <div class="logo-sub">Tortas Artesanais</div>
-                </div>
-            </a>
-            <nav>
-                <button class="nav-btn active" onclick="showPage('cardapio')" id="nav-cardapio">Cardápio</button>
-                <button class="nav-btn" onclick="showPage('carrinho')" id="nav-carrinho">Carrinho</button>
-                <button class="nav-btn" onclick="showPage('finalizar')" id="nav-finalizar">Finalizar</button>
-            </nav>
-            <button class="cart-btn" onclick="showPage('carrinho')">
-                🛒 Ver carrinho
-                <span class="cart-badge" id="cart-badge" style="display:none">0</span>
-            </button>
-        </div>
-    </header>
+    <!-- Logo -->
+    <a href="#" onclick="showPage('cardapio'); return false;"
+       class="flex items-center gap-2.5 shrink-0 no-underline">
+      <span class="w-10 h-10 bg-caramel rounded-full flex items-center justify-center text-xl shrink-0">🥧</span>
+      <div class="hidden sm:block">
+        <div class="font-display font-bold text-espresso text-lg leading-tight whitespace-nowrap">Tortaria da Sil</div>
+        <div class="text-caramel text-[.6rem] uppercase tracking-widest font-semibold">Tortas Artesanais</div>
+      </div>
+      <div class="sm:hidden">
+        <div class="font-display font-bold text-espresso text-base leading-tight">Tortaria da Sil</div>
+      </div>
+    </a>
 
-    <!-- HERO (só na página cardápio) -->
-    <div id="hero-section">
-        <div class="hero">
-            <div class="hero-content">
-                <div class="hero-eyebrow">Feito com amor desde 2020</div>
-                <h1>Tortas que contam <em>histórias</em></h1>
-                <p>Tortas artesanais que encaixam no seu dia a dia. Cada pedaço é uma lembrança que fica.</p>
-                <button class="hero-cta"
-                    onclick="document.getElementById('produtos').scrollIntoView({behavior:'smooth'})">
-                    Ver cardápio ↓
-                </button>
-            </div>
-        </div>
+    <!-- Desktop nav -->
+    <nav id="desktop-nav" class="flex gap-1">
+      <button class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-espresso hover:bg-warm hover:text-caramel transition-colors active" id="nav-cardapio" onclick="showPage('cardapio')">Cardápio</button>
+      <button class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-espresso hover:bg-warm hover:text-caramel transition-colors" id="nav-carrinho" onclick="showPage('carrinho')">Carrinho</button>
+      <button class="nav-btn px-3 py-2 rounded-lg text-sm font-medium text-espresso hover:bg-warm hover:text-caramel transition-colors" id="nav-finalizar" onclick="showPage('finalizar')">Finalizar</button>
+    </nav>
+
+    <!-- Desktop cart button -->
+    <button id="desktop-cart-btn" onclick="showPage('carrinho')"
+      class="relative flex items-center gap-2 bg-espresso text-cream px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-rust transition-colors shrink-0">
+      🛒 <span class="hidden sm:inline">Carrinho</span>
+      <span id="cart-badge-desk"
+        class="badge-pop absolute -top-1.5 -right-1.5 bg-caramel text-white text-[.6rem] font-bold rounded-full w-[18px] h-[18px] flex items-center justify-center hidden">0</span>
+    </button>
+
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════
+     BOTTOM NAV — Mobile only
+═══════════════════════════════════════ -->
+<nav id="bottom-nav"
+  class="fixed bottom-0 left-0 right-0 z-50 bg-snow border-t border-dust h-16">
+  <div class="flex h-full w-full">
+    <button id="bnav-cardapio" onclick="showPage('cardapio')"
+      class="bnav-btn flex-1 flex flex-col items-center justify-center gap-0.5 text-[#a08870] text-[.68rem] font-medium border-none bg-transparent cursor-pointer transition-colors relative active-bnav">
+      <span class="text-2xl leading-none">🥧</span><span>Cardápio</span>
+    </button>
+    <button id="bnav-carrinho" onclick="showPage('carrinho')"
+      class="bnav-btn flex-1 flex flex-col items-center justify-center gap-0.5 text-[#a08870] text-[.68rem] font-medium border-none bg-transparent cursor-pointer transition-colors relative">
+      <span class="text-2xl leading-none">🛒</span><span>Carrinho</span>
+      <span id="cart-badge-mob"
+        class="badge-pop absolute top-1.5 right-[calc(50%-20px)] bg-caramel text-white text-[.58rem] font-bold rounded-full w-4 h-4 flex items-center justify-center hidden">0</span>
+    </button>
+    <button id="bnav-finalizar" onclick="showPage('finalizar')"
+      class="bnav-btn flex-1 flex flex-col items-center justify-center gap-0.5 text-[#a08870] text-[.68rem] font-medium border-none bg-transparent cursor-pointer transition-colors relative">
+      <span class="text-2xl leading-none">✅</span><span>Finalizar</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════
+     HERO
+═══════════════════════════════════════ -->
+<div id="hero-section">
+  <section class="relative bg-espresso text-cream overflow-hidden py-16 px-5 text-center">
+    <!-- Ambient glow -->
+    <div class="absolute inset-0 pointer-events-none"
+      style="background: radial-gradient(ellipse at 30% 80%, rgba(200,130,58,.25) 0%, transparent 60%),
+                          radial-gradient(ellipse at 75% 20%, rgba(160,82,45,.18) 0%, transparent 55%);">
     </div>
+    <div class="relative z-10 max-w-xl mx-auto">
+      <p class="text-caramel text-[.72rem] uppercase tracking-[.18em] font-semibold mb-3">Feito com amor desde 2020</p>
+      <h1 class="font-display font-black leading-tight mb-4" style="font-size:clamp(2rem,7vw,3.8rem)">
+        Tortas que contam <em class="italic text-caramel not-italic">histórias</em>
+      </h1>
+      <p class="text-dust leading-relaxed max-w-sm mx-auto mb-7" style="font-size:clamp(.9rem,2.5vw,1.05rem)">
+        Tortas artesanais que encaixam no seu dia a dia. Cada pedaço é uma lembrança que fica.
+      </p>
+      <button onclick="document.getElementById('produtos').scrollIntoView({behavior:'smooth'})"
+        class="inline-flex items-center gap-2 bg-caramel text-white px-7 py-3.5 rounded-full font-semibold text-[.95rem] hover:bg-rust transition-colors hover:-translate-y-0.5 transition-transform">
+        Ver cardápio ↓
+      </button>
+    </div>
+  </section>
+</div>
 
-    <main>
-        <!-- PAGE: CARDÁPIO -->
-        <div class="page active" id="page-cardapio">
-            <div id="produtos">
-                <h2 class="section-title" id="products-title" style="display:none">Nossas Tortas</h2>
-                <p class="section-sub" id="products-sub" style="display:none">Escolha as suas favoritas e adicione ao
-                    carrinho</p>
-                <div id="products-container"></div>
+<!-- ═══════════════════════════════════════
+     MAIN
+═══════════════════════════════════════ -->
+<main class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 md:pb-10" id="main-content">
+
+  <!-- ── PAGE: CARDÁPIO ── -->
+  <div class="page active" id="page-cardapio">
+    <div id="produtos">
+      <h2 class="font-display font-extrabold mt-10 mb-1.5 hidden" id="products-title"
+        style="font-size:clamp(1.6rem,5vw,2.4rem)">Nossas Tortas</h2>
+      <p class="text-rust text-[.95rem] mb-7 hidden" id="products-sub">
+        Escolha as suas favoritas e adicione ao carrinho
+      </p>
+      <div id="products-container"></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: CARRINHO ── -->
+  <div class="page" id="page-carrinho">
+    <h2 class="font-display font-extrabold mt-10 mb-1" style="font-size:clamp(1.6rem,5vw,2.4rem)">Seu Carrinho</h2>
+    <p class="text-rust text-[.95rem] mb-7">Revise os itens antes de finalizar o pedido</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-7 items-start">
+      <!-- Items -->
+      <div id="cart-items-container"></div>
+
+      <!-- Summary box -->
+      <div class="sticky-summary bg-espresso text-cream rounded-2xl p-6">
+        <h3 class="font-display text-caramel text-xl font-bold mb-5">Resumo do Pedido</h3>
+        <div id="summary-items" class="mb-2"></div>
+        <div class="flex justify-between text-white font-bold text-lg border-t border-white/15 pt-3 mt-2">
+          <span>Total</span>
+          <span id="summary-total">R$ 0,00</span>
+        </div>
+        <button id="go-checkout-btn" onclick="showPage('finalizar')"
+          class="w-full mt-5 bg-caramel text-white py-3.5 rounded-xl font-bold text-[.95rem] hover:bg-rust transition-colors disabled:bg-[#555] disabled:cursor-not-allowed"
+          disabled>
+          Ir para Finalização →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: FINALIZAR ── -->
+  <div class="page" id="page-finalizar">
+    <h2 class="font-display font-extrabold mt-10 mb-1" style="font-size:clamp(1.6rem,5vw,2.4rem)">Finalizar Pedido</h2>
+    <p class="text-rust text-[.95rem] mb-7">Preencha os dados de entrega e pagamento</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-7 items-start">
+
+      <!-- FORM COLUMN -->
+      <div class="space-y-5">
+
+        <!-- Dados pessoais -->
+        <div class="bg-snow rounded-2xl shadow-card p-5 sm:p-6">
+          <h3 class="font-display font-bold text-lg mb-5 flex items-center gap-2.5">
+            <span class="w-9 h-9 bg-warm rounded-full flex items-center justify-center text-base shrink-0">👤</span>
+            Seus Dados
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">
+                Nome completo <span class="text-caramel">*</span>
+              </label>
+              <input type="text" id="f-nome" placeholder="Ex: Maria da Silva" autocomplete="name"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
             </div>
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">
+                WhatsApp / Telefone <span class="text-caramel">*</span>
+              </label>
+              <input type="tel" id="f-tel" placeholder="(81) 99999-9999" autocomplete="tel"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+          </div>
         </div>
 
-        <!-- PAGE: CARRINHO -->
-        <div class="page" id="page-carrinho">
-            <h2 class="section-title">Seu Carrinho</h2>
-            <p class="section-sub">Revise os itens antes de finalizar o pedido</p>
-            <div class="cart-layout">
-                <div class="cart-items-wrap" id="cart-items-container"></div>
-                <div class="summary-box">
-                    <h3>Resumo do Pedido</h3>
-                    <div id="summary-items"></div>
-                    <div class="summary-row total">
-                        <span>Total</span>
-                        <span id="summary-total">R$ 0,00</span>
-                    </div>
-                    <button class="checkout-btn" id="go-checkout-btn" onclick="showPage('finalizar')" disabled>
-                        Ir para Finalização →
-                    </button>
-                </div>
+        <!-- Endereço -->
+        <div class="bg-snow rounded-2xl shadow-card p-5 sm:p-6">
+          <h3 class="font-display font-bold text-lg mb-5 flex items-center gap-2.5">
+            <span class="w-9 h-9 bg-warm rounded-full flex items-center justify-center text-base shrink-0">📍</span>
+            Endereço de Entrega
+          </h3>
+
+          <!-- CEP em destaque — primeiro campo -->
+          <div class="mb-5">
+            <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">
+              CEP <span class="text-caramel">*</span>
+              <span id="cep-status" class="ml-2 normal-case tracking-normal font-normal text-[.72rem]"></span>
+            </label>
+            <div class="relative w-full sm:w-56">
+              <input type="text" id="f-cep"
+                placeholder="00000-000"
+                inputmode="numeric"
+                autocomplete="postal-code"
+                maxlength="9"
+                oninput="mascararCep(this)"
+                onblur="buscarCep(this.value)"
+                class="w-full px-3.5 py-3 pr-10 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+              <svg id="cep-spinner" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-caramel" style="animation:spin 1s linear infinite" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+              </svg>
             </div>
+            <p class="text-[.7rem] text-[#a08870] mt-1.5">Digite o CEP para preencher o endereço automaticamente</p>
+          </div>
+
+          <!-- Demais campos (preenchidos via ViaCEP) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Rua / Avenida <span class="text-caramel">*</span></label>
+              <input type="text" id="f-rua" placeholder="Preenchido pelo CEP" autocomplete="street-address"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Número <span class="text-caramel">*</span></label>
+              <input type="text" id="f-num" placeholder="123" inputmode="numeric"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Complemento</label>
+              <input type="text" id="f-comp" placeholder="Apto, bloco, etc."
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Bairro <span class="text-caramel">*</span></label>
+              <input type="text" id="f-bairro" placeholder="Preenchido pelo CEP"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Cidade <span class="text-caramel">*</span></label>
+              <input type="text" id="f-cidade" placeholder="Preenchida pelo CEP" autocomplete="address-level2"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Estado</label>
+              <input type="text" id="f-uf" placeholder="UF" maxlength="2"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Ponto de referência</label>
+              <input type="text" id="f-ref" placeholder="Próximo ao mercado X..."
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
+            </div>
+          </div>
         </div>
 
-        <!-- PAGE: FINALIZAR -->
-        <div class="page" id="page-finalizar">
-            <h2 class="section-title">Finalizar Pedido</h2>
-            <p class="section-sub">Preencha os dados de entrega e pagamento</p>
-
-            <div class="checkout-grid">
-                <!-- FORMULÁRIO -->
-                <div>
-                    <!-- Dados pessoais -->
-                    <div class="form-section">
-                        <h3><span class="icon">👤</span> Seus Dados</h3>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Nome completo <span class="req">*</span></label>
-                                <input type="text" id="f-nome" placeholder="Ex: Maria da Silva" />
-                            </div>
-                            <div class="form-group">
-                                <label>WhatsApp / Telefone <span class="req">*</span></label>
-                                <input type="tel" id="f-tel" placeholder="(81) 99999-9999" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Entrega -->
-                    <div class="form-section">
-                        <h3><span class="icon">📍</span> Endereço de Entrega</h3>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Rua / Avenida <span class="req">*</span></label>
-                                <input type="text" id="f-rua" placeholder="Ex: Rua das Flores" />
-                            </div>
-                            <div class="form-group">
-                                <label>Número <span class="req">*</span></label>
-                                <input type="text" id="f-num" placeholder="123" />
-                            </div>
-                        </div>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Complemento</label>
-                                <input type="text" id="f-comp" placeholder="Apto, bloco, etc." />
-                            </div>
-                            <div class="form-group">
-                                <label>Bairro <span class="req">*</span></label>
-                                <input type="text" id="f-bairro" placeholder="Ex: Boa Viagem" />
-                            </div>
-                        </div>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>Cidade <span class="req">*</span></label>
-                                <input type="text" id="f-cidade" placeholder="Ex: Recife" />
-                            </div>
-                            <div class="form-group">
-                                <label>CEP</label>
-                                <input type="text" id="f-cep" placeholder="50000-000" />
-                            </div>
-                        </div>
-                        <div class="form-row single">
-                            <div class="form-group">
-                                <label>Ponto de referência</label>
-                                <input type="text" id="f-ref" placeholder="Próximo ao mercado X..." />
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Pagamento -->
-                    <div class="form-section">
-                        <h3><span class="icon">💳</span> Forma de Pagamento</h3>
-                        <div class="payment-opts" id="payment-opts">
-                            <label class="pay-opt">
-                                <input type="radio" name="pagamento" value="Pix" />
-                                <span class="picon">📱</span>
-                                <span class="plabel">Pix</span>
-                            </label>
-                            <label class="pay-opt">
-                                <input type="radio" name="pagamento" value="Dinheiro" />
-                                <span class="picon">💵</span>
-                                <span class="plabel">Dinheiro</span>
-                            </label>
-                            <label class="pay-opt">
-                                <input type="radio" name="pagamento" value="Cartão de Crédito" />
-                                <span class="picon">💳</span>
-                                <span class="plabel">Crédito</span>
-                            </label>
-                            <label class="pay-opt">
-                                <input type="radio" name="pagamento" value="Cartão de Débito" />
-                                <span class="picon">🏧</span>
-                                <span class="plabel">Débito</span>
-                            </label>
-                        </div>
-                        <div class="form-group" style="margin-top:18px">
-                            <label>Troco para (se dinheiro)</label>
-                            <input type="text" id="f-troco" placeholder="Ex: R$ 100,00" />
-                        </div>
-                        <div class="form-group">
-                            <label>Observações do pedido</label>
-                            <textarea id="f-obs"
-                                placeholder="Alguma instrução especial? Sem cebola, sem alho..."></textarea>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- RESUMO DO PEDIDO -->
-                <div class="order-summary">
-                    <h3>🧾 Seu Pedido</h3>
-                    <div id="checkout-items"></div>
-                    <hr class="oi-divider" />
-                    <div class="oi-total">
-                        <span>Total</span>
-                        <span id="checkout-total">R$ 0,00</span>
-                    </div>
-                    <button class="send-btn" onclick="enviarPedido()">
-                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-                        </svg>
-                        Enviar pelo WhatsApp
-                    </button>
-                </div>
+        <!-- Pagamento -->
+        <div class="bg-snow rounded-2xl shadow-card p-5 sm:p-6">
+          <h3 class="font-display font-bold text-lg mb-5 flex items-center gap-2.5">
+            <span class="w-9 h-9 bg-warm rounded-full flex items-center justify-center text-base shrink-0">💳</span>
+            Forma de Pagamento
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <label class="pay-opt border-[2px] border-dust rounded-xl py-3 px-2 cursor-pointer text-center transition-colors">
+              <input type="radio" name="pagamento" value="Pix" class="hidden" />
+              <span class="text-2xl block mb-1">📱</span>
+              <span class="text-[.8rem] font-semibold">Pix</span>
+            </label>
+            <label class="pay-opt border-[2px] border-dust rounded-xl py-3 px-2 cursor-pointer text-center transition-colors">
+              <input type="radio" name="pagamento" value="Dinheiro" class="hidden" />
+              <span class="text-2xl block mb-1">💵</span>
+              <span class="text-[.8rem] font-semibold">Dinheiro</span>
+            </label>
+            <label class="pay-opt border-[2px] border-dust rounded-xl py-3 px-2 cursor-pointer text-center transition-colors">
+              <input type="radio" name="pagamento" value="Cartão de Crédito" class="hidden" />
+              <span class="text-2xl block mb-1">💳</span>
+              <span class="text-[.8rem] font-semibold">Crédito</span>
+            </label>
+            <label class="pay-opt border-[2px] border-dust rounded-xl py-3 px-2 cursor-pointer text-center transition-colors">
+              <input type="radio" name="pagamento" value="Cartão de Débito" class="hidden" />
+              <span class="text-2xl block mb-1">🏧</span>
+              <span class="text-[.8rem] font-semibold">Débito</span>
+            </label>
+          </div>
+          <div class="mt-4 space-y-4">
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Troco para (se dinheiro)</label>
+              <input type="text" id="f-troco" placeholder="Ex: R$ 100,00"
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition" />
             </div>
+            <div>
+              <label class="block text-[.75rem] font-semibold uppercase tracking-wide text-[#8a7060] mb-1.5">Observações do pedido</label>
+              <textarea id="f-obs" rows="3" placeholder="Alguma instrução especial? Sem cebola, sem alho..."
+                class="w-full px-3.5 py-3 border-[1.5px] border-dust rounded-xl bg-cream text-espresso outline-none focus:border-caramel focus:ring-2 focus:ring-caramel/20 transition resize-y"></textarea>
+            </div>
+          </div>
         </div>
-    </main>
+      </div>
 
-    <footer>
-        <p>🥧 Tortaria da lúcia &nbsp;·&nbsp; Feito com amor &nbsp;·&nbsp; © 2026</p>
-    </footer>
+      <!-- ORDER SUMMARY COLUMN -->
+      <div class="sticky-summary bg-snow rounded-2xl shadow-card p-5 sm:p-6">
+        <h3 class="font-display font-bold text-lg mb-4">🧾 Seu Pedido</h3>
+        <div id="checkout-items" class="space-y-2 mb-1"></div>
+        <hr class="border-dashed border-dust my-4" />
+        <div class="flex justify-between font-extrabold text-lg text-espresso">
+          <span>Total</span>
+          <span id="checkout-total">R$ 0,00</span>
+        </div>
+        <button onclick="enviarPedido()"
+          class="w-full mt-5 bg-[#25D366] hover:bg-[#1ebe5d] text-white py-4 rounded-xl font-bold text-[.95rem] flex items-center justify-center gap-2.5 transition-colors hover:-translate-y-0.5 transition-transform">
+          <svg class="w-5 h-5 fill-white shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+          </svg>
+          Enviar pelo WhatsApp
+        </button>
+      </div>
 
-    <!-- TOAST -->
-    <div class="toast" id="toast"></div>
+    </div>
+  </div>
 
-    <script src="js/script.js"></script>
+</main>
 
+<!-- Footer -->
+<footer class="border-t border-dust py-7 text-center text-[.82rem] text-[#b0a090] mb-16 md:mb-0">
+  🥧 Tortaria da Sil &nbsp;·&nbsp; Feito com amor &nbsp;·&nbsp; © 2026
+</footer>
+
+<!-- Toast -->
+<div id="toast" class="bg-espresso text-cream px-4 py-3 rounded-xl text-sm font-medium shadow-lg"></div>
+
+<script src="js/script.js"></script>
 </body>
-
 </html>
